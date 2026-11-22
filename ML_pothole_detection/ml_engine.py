@@ -23,6 +23,7 @@ import numpy as np
 import supervision as sv
 import onnxruntime as ort
 from trackers import ByteTrackTracker
+import time
 
 class Ml_Engine:
     def __init__(self, model=None, conf_thresh=0.7, nms_thresh=0.4, track_activation: float = 0.25, minimum_consecutive_frames: int = 1):
@@ -43,7 +44,7 @@ class Ml_Engine:
             minimum_consecutive_frames=minimum_consecutive_frames
         )
 
-    def pred(self, frame) -> list[dict]:
+    def pred(self, frame: list[list[list]]) -> list[dict]:
         h_real, w_real, _ = frame.shape
         x_fact, y_fact = w_real / 640.0, h_real / 640.0
         
@@ -117,3 +118,4 @@ class Ml_Engine:
                 })
 
         return detections
+    

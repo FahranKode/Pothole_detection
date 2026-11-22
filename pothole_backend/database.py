@@ -55,4 +55,23 @@ def create_tables():
 
     connection.commit()
     connection.close()
+def insert_to_detection_event():
+    connection = get_connection()
+    cursor = connection.cursor() 
 
+    cursor.execute(
+        """
+        INSERT INTO detection_events
+        (
+            device_id,
+            latitude,
+            longitude,
+            captured_at,
+            received_at,
+            image_path
+        )
+        VALUES (?, ?, ?, ?, ?, ?)  
+        """
+    )
+    connection.commit()
+    connection.close()
