@@ -1,53 +1,58 @@
 import cv2 as cv
-from ml_engine import Ml_Engine
+from ML_pothole_detection.ml_engine import Ml_Engine
 import numpy as np
-from gps_module import GPS
+from ML_pothole_detection.gps_module import GPS
+from ML_pothole_detection.config_read import load_and_overide_config
+from ML_pothole_detection.capture_logic import PotholeCaptureManager
+from pothole_backend.send_telemetry import PotholeUploader
+from pothole_backend.adaptor import send_to_uploader
 
+#call yaml fumcion to read and parse the argument (case in terminal)
+cfg=load_and_overide_config(yaml_name='ML_pothole_detection/config.yaml')
+capture=PotholeCaptureManager(timeout=cfg["capture"]["timeout"],roi_top=cfg["capture"]["roi_top"],roi_bottom=cfg["capture"]
+                              ["roi_bottom"],high_conf=cfg["capture"]["high_conf"], min_conf=cfg["capture"]["min_conf"])
+upload=PotholeUploader()
+#call ml_engine to run inferences (costum .engine)
 engine = Ml_Engine(
-    model=r"C:\Users\Asus\Downloads\exp-6.onnx",
-    conf_thresh=0.2,
-    nms_thresh=0.2
+    model=cfg["model"]["path"],
+    conf_thresh=cfg["model"]["conf_threshold"],
+    nms_thresh=cfg["model"]["nms_threshold"]
 )
 
-gps=GPS(port="", baudrate=9600)
-gps.read()
+#call GPS to read
+gps=GPS(port=cfg["gps"]["port"], baudrate=9600)
+gps.start()
 
+#capture the frame from camera (device)
 cap = cv.VideoCapture(r"C:\Users\Asus\Videos\Screen Recordings\Screen Recording 2026-11-16 134308.mp4")
 
 while cap.isOpened():
-    succes, frame = cap.read()
+    succes, frame = cap.read() #read frame
     
-    # WAJIB pakai break supaya tidak lanjut ke engine.pred(None) saat video habis
+    
+    #handle if camera can't read
     if not succes or frame is None:
         print("Video selesai atau gagal dibaca.")
         break
 
+    frame_height=frame.shape[0] 
     Boxes = engine.pred(frame)
-    if Boxes is not None:
-        for box in Boxes:
-            track_id, cls_name, x, y, w, h, confidence = [
-                box[k] for k in ["track_id", "class_name", "x1", "y1", "w", "h", "confidence"]
-            ]
-            # Pastikan koordinat integer agar cv.rectangle tidak error
-            x, y, w, h = int(x), int(y), int(w), int(h)
-            
-            cv.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
-            cv.putText(
-                frame,
-                f"{confidence:.2f}, track_id: {track_id}",
-                (x, y - 10),
-                cv.FONT_HERSHEY_SIMPLEX,
-                0.9,
-                (0, 255, 0),
-                2,
-            )
-            # location: dict[str, float] = gps.get_location()
+    engine.draw_box(detection_result=Boxes, frame=frame)
+    events=capture.process_frame(detections=Boxes,frame_height=frame_height)
+    # location:dict=gps.get_location()                     
+    for event in events:
+        img_path=capture.capture_pict(save_dir=cfg["capture"]["save_dir"], time=event["captured_at"],frame=frame)
+        payload={**event, "gps":gps.get_location(), "image_path":img_path}
+        print(payload)
+        send_to_uploader(payload=payload,uploader=upload)
+
 
     cv.imshow("frame", frame)
 
     # Gunakan waitKey(1) agar video jalan otomatis, tekan 'q' untuk berhenti
     if cv.waitKey(1) & 0xFF == ord("q"):
         break
-
+    
 cap.release()
+gps.stop()
 cv.destroyAllWindows()

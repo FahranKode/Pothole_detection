@@ -97,7 +97,7 @@ class Ml_Engine:
         # Update tracker di setiap frame (baik ada deteksi maupun kosong)
         tracked = self.tracker.update(sv_detections)
 
-        # Susun output akhir list[dict] lengkap dengan track_id
+        # Susun output akhir list[dict] lengkap dengan track_id 
         detections = []
         if len(tracked) > 0:
             for i in range(len(tracked)):
@@ -118,4 +118,13 @@ class Ml_Engine:
                 })
 
         return detections
-    
+
+    def draw_box(self,detection_result:dict,frame:list)->None:
+        if detection_result is not None:
+            for box in detection_result:
+                track_id, cls_name, x, y, w, h, confidence = [box[k] for k in ["track_id", "class_name", "x1", "y1", "w", "h", "confidence"]]
+                x,y,w,h=int(x),int(y),int(w), int(h)
+                cv.rectangle(frame, (x,y),(x+w,y+h),(0,255,0), 2)
+                cv.putText(frame,f"{confidence:.2f}, track_id: {track_id}",(x, y - 10),cv.FONT_HERSHEY_SIMPLEX, 
+                           0.9,(0, 255, 0),2,)
+                

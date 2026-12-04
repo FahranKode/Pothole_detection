@@ -1,5 +1,7 @@
 import time 
 from typing import Any
+import cv2 as cv
+import os
 
 class PotholeCaptureManager:
     def __init__(self, timeout:float, roi_top:float, roi_bottom:float, high_conf:float, min_conf):
@@ -20,9 +22,15 @@ class PotholeCaptureManager:
         center_y = (y1 + y2) / 2
         in_roi = ((frame_height * self.roi_top)<= center_y<= (frame_height * self.roi_bottom))
         return (in_roi and conf >= self.min_conf) or (conf >= self.high_conf)
+    
+    def capture_pict(self,path, time):
+            if os.path.exists(path):
+                name_file=time
+                os.path.join(path, name_file)
+                cv.imwrite()
 
     
-    def process_frame(self, detections: list[dict[str, Any]], frame_height: int) -> bool:
+    def process_frame(self, detections: list[dict[str, Any]], frame_height: int) -> list[dict[str,any]]:
         now = time.time()
 
         # 1. Kumpulkan ID aktif di frame ini (abaikan -1 / None)
@@ -41,6 +49,7 @@ class PotholeCaptureManager:
         should_screenshot = False
 
         # 3. Update state & cek trigger
+        triggered_event=[]
         for det in detections:
             tid = det.get("track_id")
             if tid is None or tid == -1:
@@ -51,10 +60,15 @@ class PotholeCaptureManager:
             else:
                 self.store[tid]["last_seen"] = now
 
-            if not self.store[tid]["captured"] and self._is_triggered(
-                det, frame_height
-            ):
+            if not self.store[tid]["captured"] and self._is_triggered(det, frame_height):
                 should_screenshot = True
                 self.store[tid]["captured"] = True
-
-        return should_screenshot
+                triggered_event.append({**det,"captured_at": now})
+                
+        return triggered_event
+    def capture_pict(self,save_dir:str, time:float,frame)->str:
+            os.makedirs(save_dir, exist_ok=True)
+            name_file=f"damage_road_{int(time*1000)}.jpg"
+            path_img=os.path.join(save_dir, name_file)
+            cv.imwrite(path_img,frame, [int(cv.IMWRITE_JPEG_QUALITY), 80])
+            return path_img

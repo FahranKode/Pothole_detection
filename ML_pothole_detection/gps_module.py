@@ -28,46 +28,74 @@ Penjelasan Komponen:
 
 
 """
-import serial 
+import serial
 import threading
 import pynmea2
 
-class GPS:
-    def __init__(self, port:str, baudrate:int = 9600):
-        self.port = port
-        self.baudrate=baudrate
-        self.running=False
 
-    def read(self):
+class GPS:
+    def __init__(self, port: str, baudrate: int = 9600):
+        self.port = port
+        self.baudrate = baudrate
+
+        self.running = False
+
+        self.lat = None
+        self.lon = None
+        self.status = False
+
+        self.lock = threading.Lock()
+
+    def start(self):
         if not self.running:
-            self.running=True
-            """ Thread digunain buat jalanin kode secara paralel """
-            self.thread=threading.Thread(target=self.serial_proses, daemon=True)
+            self.running = True
+
+            self.thread = threading.Thread(
+                target=self._read_loop,
+                daemon=True
+            )
+
             self.thread.start()
-    def serial_proses(self):
-        with serial.Serial(self.port, self.baudrate) as ser:
-            while self.running:
-                try:
-                        data=ser.readline().decode("ascii", "replace").strip()
+
+    def _read_loop(self):
+        try:
+            with serial.Serial(self.port, self.baudrate) as ser:
+                while self.running:
+                    try:
+                        data = ser.readline().decode(
+                            "ascii",
+                            "replace"
+                        ).strip()
+
                         if data.startswith("$GPRMC"):
-                            msg=pynmea2.parse(data)
-                            if msg.status=="A":
-                                self.lat=msg.latitude
-                                self.lon=msg.longitude
-                                self.status=True
-                            else:
-                                self.lat=None
-                                self.lon=None
-                                self.status=False
-                except serial.SerialException as e:
-                    print(f"error: {e}")
+                            msg = pynmea2.parse(data)
+
+                            with self.lock:
+                                if msg.status == "A":
+                                    self.lat = msg.latitude
+                                    self.lon = msg.longitude
+                                    self.status = True
+                                else:
+                                    self.status = False
+                                    self.lat=-1
+                                    self.lon=-1
+
+                    except Exception as e:
+                        print(f"GPS read error: {e}")
+
+        except Exception as e:
+            print(f"GPS connection error: {e}")
+
     def get_location(self):
-        return {
-            "latitude":self.lat,
-            "longitude":self.lon,
-            "status":self.status
-        }
-    def stop_read(self):
-        self.running=False
-        
-        
+        with self.lock:
+            return {
+                "latitude": self.lat,
+                "longitude": self.lon,
+                "status": self.status
+            }
+
+    def stop(self):
+        self.running = False
+
+        if hasattr(self, "thread"):
+            self.thread.join(timeout=1)
