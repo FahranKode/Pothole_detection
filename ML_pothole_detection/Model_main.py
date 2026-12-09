@@ -24,7 +24,7 @@ gps=GPS(port=cfg["gps"]["port"], baudrate=9600)
 gps.start()
 
 #capture the frame from camera (device)
-cap = cv.VideoCapture(r"C:\Users\Asus\Videos\Screen Recordings\Screen Recording 2026-11-16 134308.mp4")
+cap = cv.VideoCapture(r"C:\Users\Asus\Videos\Screen Recordings\Screen Recording 2026-11-16 132822.mp4")
 
 while cap.isOpened():
     succes, frame = cap.read() #read frame

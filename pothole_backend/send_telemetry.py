@@ -10,10 +10,10 @@ load_dotenv()
 # ==========================================
 # KONFIGURASI SUPABASE (PROYEK: pothole database)
 # ==========================================
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
-BUCKET_NAME = os.getenv("BUCKET_NAME")
-TABLE_NAME = os.getenv("TABLE_NAME")
+SUPABASE_URL ="***REMOVED***"
+SUPABASE_KEY = "***REMOVED***"
+BUCKET_NAME = "pothole-images"
+TABLE_NAME ="potholes"
 LOCAL_DB_PATH = "antrean_pothole.db"
 
 
