@@ -2,26 +2,59 @@ import cv2 as cv
 import numpy as np
 import supervision as sv
 import onnxruntime as ort
-from trackers import ByteTrackTracker
+from track.byte_tracker import ByteTrackTracker
 import time
 import ctypes
 
+"""
+Karena dalam proyek kita tidak langsung menggunakan ultralytics library karna lumayan besar untuk di
+install. Oleh sebab itu, kita menggunakan kode inference manual menggunakan tensorrt dan ctypes untuk alokasi
+memori gpu dan inference model.
 
+Karena dalam kode ini tidak menggunakan pycuda, Maka sebagai gantinya akan menggunakan ctypes untuk membaca
+file share libcudart.so. File tersebut berisi fungsi runtime cuda pada perangkat jetson.
+
+
+"""
 
 #gpu memory
 cudart = ctypes.CDLL("libcudart.so")
+
+"""
+Dalama nvidia jetson, Kita akan menggunakan angka 1 dan 2 sebagai nilai pada variable H2D dan D2H
+Nilai ini dipilih karena merupakan standar yang digunakan oleh pihak developer. Nilai tersebut  
+merepresentasikan cpu(1) dan gpu(2)
+
+"""
 H2D, D2H = 1, 2
 
-cudart.cudaMalloc.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_size_t]
+"""
+
+Untuk melakukan prediksi (inference) pada model machine learning. Diperlukan alokasi memori dan flow tensor
+dari cpu ke gpu. Oleh sebab itu kode dibawah digunakna untuk membuat pipeline yang nantinya dapat digunakan
+untuk mengalokasikan data berupa tensor 3D (C,H,W) ke dalam gpu sehingga dapat diproses oleh model.
+
+Kode dibawah merupakan kode yang akan digunakan untuk mendeklarasikan kebutuhan pipeline mengggunakan 
+argtypes = argumentype dan restype = return type
+
+"""
+
+# menunjuk memori pada gpu dan menyiapkan besar memori yang dinginkan
+cudart.cudaMalloc.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_size_t] 
 cudart.cudaMalloc.restype = ctypes.c_int
+#membebaskan memori yang sudah tidak terpakai 
 cudart.cudaFree.argtypes = [ctypes.c_void_p]
 cudart.cudaFree.restype = ctypes.c_int
+#membuat tempat untuk antrean data dengan nilai keluaran int sebagai indikator berhasil
 cudart.cudaStreamCreate.argtypes = [ctypes.POINTER(ctypes.c_void_p)]
 cudart.cudaStreamCreate.restype = ctypes.c_int
+#data pipeline yang sudah tidak digunakan akan dihancurkan(hilanh)
 cudart.cudaStreamDestroy.argtypes = [ctypes.c_void_p]
 cudart.cudaStreamDestroy.restype = ctypes.c_int
+
 cudart.cudaStreamSynchronize.argtypes = [ctypes.c_void_p]
 cudart.cudaStreamSynchronize.restype = ctypes.c_int
+
 cudart.cudaMemcpyAsync.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int, ctypes.c_void_p]
 cudart.cudaMemcpyAsync.restype = ctypes.c_int
 
@@ -56,7 +89,7 @@ class trtinference:
             else:
                 self.output_infos.append(info)
 
-    def run(self, blob: np.ndarray) -> list[np.ndarray]:
+    def run(self, blob):
         arr = np.ascontiguousarray(blob, dtype=self.input_info["dtype"])
         np.copyto(self.input_info["host"], arr.ravel())
 
@@ -91,8 +124,8 @@ class trtinference:
         except Exception:
             pass
 
-    class Ml_Engine:
-    def __init__(self, model=None, conf_thresh=0.7, nms_thresh=0.4, track_activation: float = 0.25, minimum_consecutive_frames: int = 1):
+class Ml_Engine:
+    def __init__(self, model=None, conf_thresh=0.7, nms_thresh=0.4,minimum_consecutive_frames: int = 1):
         if model is None:
             raise ValueError("Model path must be defined")
 
@@ -102,16 +135,10 @@ class trtinference:
         self.conf_thresh = conf_thresh
         self.nms_thresh = nms_thresh
         self.tracker = ByteTrackTracker(
-            track_activation_threshold=track_activation,
             minimum_consecutive_frames=minimum_consecutive_frames,
         )
-        
-        self.tracker = ByteTrackTracker(
-            track_activation_threshold=track_activation,
-            minimum_consecutive_frames=minimum_consecutive_frames
-        )
 
-    def pred(self, frame: list[list[list]]) -> list[dict]:
+    def pred(self, frame):
         h_real, w_real, _ = frame.shape
         x_fact, y_fact = w_real / 640.0, h_real / 640.0
         
@@ -185,7 +212,7 @@ class trtinference:
                 })
 
         return detections
-
+        
     def draw_box(self,detection_result:dict,frame:list)->None:
         if detection_result is not None:
             for box in detection_result:
@@ -193,5 +220,5 @@ class trtinference:
                 x,y,w,h=int(x),int(y),int(w), int(h)
                 cv.rectangle(frame, (x,y),(x+w,y+h),(0,255,0), 2)
                 cv.putText(frame,f"{confidence:.2f}, track_id: {track_id}",(x, y - 10),cv.FONT_HERSHEY_SIMPLEX, 
-                           0.9,(0, 255, 0),2,)
-                
+                                        0.9,(0, 255, 0),2,)
+                                
