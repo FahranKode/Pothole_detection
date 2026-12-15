@@ -1,14 +1,14 @@
 import cv2 as cv
-from ML_pothole_detection.ml_engine import Ml_Engine
+from ML_pothole_detection.inference.ml_engine import Ml_Engine
 import numpy as np
-from ML_pothole_detection.gps_module import GPS
-from ML_pothole_detection.config_read import load_and_overide_config
-from ML_pothole_detection.capture_logic import PotholeCaptureManager
+from ML_pothole_detection.sensor.gps_module import GPS
+from ML_pothole_detection.utils.config_read import load_and_overide_config
+from ML_pothole_detection.capture.capture_logic import PotholeCaptureManager
 from pothole_backend.send_telemetry import PotholeUploader
 from pothole_backend.adaptor import send_to_uploader
 
 #call yaml fumcion to read and parse the argument (case in terminal)
-cfg=load_and_overide_config(yaml_name='ML_pothole_detection/config.yaml')
+cfg=load_and_overide_config(yaml_name='config/config.yaml')
 capture=PotholeCaptureManager(timeout=cfg["capture"]["timeout"],roi_top=cfg["capture"]["roi_top"],roi_bottom=cfg["capture"]
                               ["roi_bottom"],high_conf=cfg["capture"]["high_conf"], min_conf=cfg["capture"]["min_conf"])
 upload=PotholeUploader()
