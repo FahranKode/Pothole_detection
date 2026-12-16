@@ -1,7 +1,7 @@
 import cv2 as cv
 import numpy as np
 import onnxruntime as ort
-from ML_pothole_detection.track.byte_tracker import ByteTracker
+from ML_pothole_detection.tracking.byte_tracker import ByteTracker
 
 
 class Ml_Engine:

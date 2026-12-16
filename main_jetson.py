@@ -48,7 +48,7 @@ while cap.isOpened():
 
     #cv.imshow("frame", frame)
 
-    # Gunakan waitKey(1) agar video jalan otomatis, tekan 'q' untuk berhenti
+
     if cv.waitKey(1) & 0xFF == ord("q"):
         break
     

@@ -2,21 +2,23 @@ device:
   id: "jetson_pothole_01"
 
 camera:
-  source: 0                # 0 untuk webcam/CSI, atau path video "test_road.mp4"
+  source: 0
   show_preview: true
 
 model:
-  path: 'C:\Users\Asus\Downloads\exp-6.onnx'
-  imgsz: 800
-  conf_threshold: 0.45
-  nms_threshold: 0.45
+  path: "models/pothole.engine"
+  imgsz: 640
+  conf_threshold: 0.70
+  nms_threshold: 0.40
+  track_activation: 0.25
+  minimum_consecutive_frames: 1
 
 gps:
   port: "/dev/ttyUSB0"
   baudrate: 9600
 
 capture:
-  output_dir: "outbox"     # Folder penampung paket (gambar + metadata JSON) untuk temanmu
+  output_dir: "outbox"
   roi_top: 0.55
   roi_bottom: 0.90
   min_conf: 0.45

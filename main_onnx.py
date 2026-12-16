@@ -1,11 +1,11 @@
 import cv2 as cv
-from ML_pothole_detection.inference.ml_engine import Ml_Engine
+from ML_pothole_detection.inference.ml_engine_jetson import Ml_Engine
 import numpy as np
-from ML_pothole_detection.sensor.gps_module import GPS
+from ML_pothole_detection.sensor.gps_bearing import GPS
 from ML_pothole_detection.utils.config_read import load_and_overide_config
 from ML_pothole_detection.capture.capture_logic import PotholeCaptureManager
-from pothole_backend.send_telemetry import PotholeUploader
-from pothole_backend.adaptor import send_to_uploader
+from backend.send_telemetry import PotholeUploader
+from backend.adaptor import send_to_uploader
 
 #call yaml fumcion to read and parse the argument (case in terminal)
 cfg=load_and_overide_config(yaml_name='config/config.yaml')

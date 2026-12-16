@@ -1,5 +1,5 @@
-from ML_pothole_detection.track.kalman_filter import kalmanfilter
-from ML_pothole_detection.track.iou import xyah_to_xyxy, xyxy_to_xyah, compare
+from ML_pothole_detection.tracking.kalman_filter import kalmanfilter
+from ML_pothole_detection.tracking.iou import xyah_to_xyxy, xyxy_to_xyah, compare
 import numpy as np
 from scipy.optimize import linear_sum_assignment
 
@@ -8,6 +8,17 @@ class STrack:
     _next_id = 1
 
     def __init__(self, bbox_xyxy, score, class_id=0):
+        """
+        input (bbox_coordinat:list[int], score:float, class_id[int])
+
+        bbox = koordinat bounding box dengan format yolo [x1,y1,x2,y2]
+        score = confident prediksi model
+        class_id= label model dalam kasus ini 0 (hanya satu class)
+
+        """
+
+
+
         self.track_id = STrack._next_id
         STrack._next_id += 1
 
@@ -15,13 +26,46 @@ class STrack:
         self.class_id = int(class_id)
         self.mean = None
         self.covarians = None
+
+        """
+        mean merupakan array/matrik berukuran 1x8
+        yang berisi:
+            [x,y,a,h,vx,vy,va,vh]
+
+
+        Covarians merupakan matriks berukuran 1x8 yang berisi nilai std:
+        """
+
+
         self.is_activated = False
         self.lost_frames = 0
 
         self._init_bbox = bbox_xyxy
 
     def activate(self, kf):
+
+        """
+        input(kf:function)
+        kf = kalman filter function
+
+        """
+
+        
         self.mean, self.covarians = kf.initiate(xyxy_to_xyah(self._init_bbox))
+
+        """
+        Menginisialisasi vektor state (mean) dan matriks kovarians awal untuk Kalman Filter.
+
+        Komponen yang dibuat:
+        1. mean (vektor 1D, ukuran 8):
+           Merepresentasikan status awal objek [x, y, a, h, vx, vy, va, vh] 
+           dengan nilai awal nol untuk semua elemen.
+
+        2. covarians (matriks 2D, ukuran 8x8):
+           Matriks diagonal yang berisi nilai varians (std^2) untuk mengukur 
+           tingkat ketidakpastian awal dari masing-masing variabel posisi dan kecepatan.
+        """
+
         self.is_activated = True
         self.lost_frames = 0
 

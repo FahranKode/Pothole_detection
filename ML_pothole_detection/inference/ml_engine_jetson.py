@@ -61,6 +61,29 @@ cudart.cudaMemcpyAsync.argtypes = [
 cudart.cudaMemcpyAsync.restype = ctypes.c_int
 
 
+#error handling 
+cudart.cudaGetErrorName.argtypes=[ctypes.c_int]
+cudart.cudaGetErrorName.restype=[ctypes.c_char_p]
+cudart.cudaGetErrorString.argtypes=[ctypes.c_int]
+cudart.cudaGetErrorString.restype=[ctypes.c_char_p]
+
+def _cuda_check(status,operation):
+    if status==0:
+        return
+
+    error_name=cudart.cudaGetErrorName(status)
+    error_desc=cudart.cudaGetErrorString(status)
+    name=error_name.decode() if error_name else "unknown error"
+    desc=error_desc.decode() if error_desc else "unknown error"
+
+    raise RuntimeError(
+
+        f"\n[CUDA ERROR]"
+        f"\nOperasi:{operation}"
+        f"\nKode: {status}"
+        f"\nNama: {name}"
+        f"\nDetail: {desc}"
+    )
 class trtinference:
     def __init__(self, engine_path):
         logger = trt.Logger(trt.Logger.WARNING)
@@ -72,7 +95,8 @@ class trtinference:
         self.context = self.engine.create_execution_context()
 
         self.stream = ctypes.c_void_p()
-        cudart.cudaStreamCreate(ctypes.byref(self.stream))
+        _cuda_check(cudart.cudaStreamCreate(ctypes.byref(self.stream)),"cudaStreamCreate")
+        # cudart.cudaStreamCreate(ctypes.byref(self.stream))
 
         self.bindings = []
         self.input_info = None
@@ -84,7 +108,9 @@ class trtinference:
             host_buf = np.empty(int(np.prod(shape)), dtype=dtype)
 
             dev_ptr = ctypes.c_void_p()
-            cudart.cudaMalloc(ctypes.byref(dev_ptr), host_buf.nbytes)
+            _cuda_check(cudart.cudaMalloc(ctypes.byref(dev_ptr), host_buf.nbytes), 
+                        f"cudamalloc | binding={i} | size={host_buf.nbytes} bytes")
+            
             self.bindings.append(int(dev_ptr.value))
 
             info = {"dtype": dtype, "shape": shape, "host": host_buf, "device": dev_ptr}
