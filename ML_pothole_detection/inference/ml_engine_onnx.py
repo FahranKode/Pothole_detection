@@ -29,12 +29,7 @@ class Ml_Engine:
         self.nms_thresh = nms_thresh
 
         # Menggunakan ByteTracker custom buatanmu sendiri
-        self.tracker = ByteTracker(
-            track_thresh=conf_thresh,
-            low_thresh=low_thresh,
-            iou_thresh=iou_thresh,
-            lost_track_buffer=lost_track_buffer
-        )
+        self.tracker = ByteTracker()
 
     def pred(self, frame):
         h_real, w_real, _ = frame.shape

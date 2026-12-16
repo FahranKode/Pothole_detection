@@ -6,9 +6,9 @@ camera:
   show_preview: true
 
 model:
-  path: "models/pothole.engine"
+  path: "C:/Users/Asus/Downloads/exp-6.onnx"
   imgsz: 640
-  conf_threshold: 0.70
+  conf_threshold: 0.20
   nms_threshold: 0.40
   track_activation: 0.25
   minimum_consecutive_frames: 1

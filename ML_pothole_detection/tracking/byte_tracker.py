@@ -8,17 +8,6 @@ class STrack:
     _next_id = 1
 
     def __init__(self, bbox_xyxy, score, class_id=0):
-        """
-        input (bbox_coordinat:list[int], score:float, class_id[int])
-
-        bbox = koordinat bounding box dengan format yolo [x1,y1,x2,y2]
-        score = confident prediksi model
-        class_id= label model dalam kasus ini 0 (hanya satu class)
-
-        """
-
-
-
         self.track_id = STrack._next_id
         STrack._next_id += 1
 
@@ -26,75 +15,51 @@ class STrack:
         self.class_id = int(class_id)
         self.mean = None
         self.covarians = None
-
-        """
-        mean merupakan array/matrik berukuran 1x8
-        yang berisi:
-            [x,y,a,h,vx,vy,va,vh]
-
-
-        Covarians merupakan matriks berukuran 1x8 yang berisi nilai std:
-        """
-
-
         self.is_activated = False
         self.lost_frames = 0
 
-        self._init_bbox = bbox_xyxy
+        self._init_bbox = np.asarray(bbox_xyxy, dtype=np.float32)
+        self.curr_bbox = np.asarray(bbox_xyxy, dtype=np.float32)  # Simpan box asli dari ML
 
     def activate(self, kf):
-
-        """
-        input(kf:function)
-        kf = kalman filter function
-
-        """
-
-        
         self.mean, self.covarians = kf.initiate(xyxy_to_xyah(self._init_bbox))
-
-        """
-        Menginisialisasi vektor state (mean) dan matriks kovarians awal untuk Kalman Filter.
-
-        Komponen yang dibuat:
-        1. mean (vektor 1D, ukuran 8):
-           Merepresentasikan status awal objek [x, y, a, h, vx, vy, va, vh] 
-           dengan nilai awal nol untuk semua elemen.
-
-        2. covarians (matriks 2D, ukuran 8x8):
-           Matriks diagonal yang berisi nilai varians (std^2) untuk mengukur 
-           tingkat ketidakpastian awal dari masing-masing variabel posisi dan kecepatan.
-        """
-
+        self.curr_bbox = self._init_bbox.copy()
         self.is_activated = True
         self.lost_frames = 0
 
     def predict(self, kf):
         if self.mean[7] + self.mean[3] <= 0:
             self.mean[7] = 0.0
+        # Redam kecepatan pembesaran ukuran (vh) saat objek hilang agar kotak prediksi tidak balon
+        if self.lost_frames > 0:
+            self.mean[7] *= 0.5
         self.mean, self.covarians = kf.pred(self.mean, self.covarians)
         self.lost_frames += 1
 
     def update(self, kf, bbox_xyxy, score):
+        bbox_arr = np.asarray(bbox_xyxy, dtype=np.float32)
         self.mean, self.covarians = kf.update(
-            self.mean, self.covarians, xyxy_to_xyah(bbox_xyxy)
+            self.mean, self.covarians, xyxy_to_xyah(bbox_arr)
         )
+        self.curr_bbox = bbox_arr  # Perbarui dengan koordinat asli ML
         self.score = float(score)
         self.is_activated = True
         self.lost_frames = 0
 
     @property
     def xyxy(self):
+        # Dipakai untuk pencocokan IoU di _match()
         if self.mean is None:
-            return np.asarray(self._init_bbox, dtype=np.float32)
+            return self._init_bbox
         return xyah_to_xyxy(self.mean)
 
-
-#class thresh = low_thresh
-
-
 class ByteTracker:
-    def __init__(self, track_thresh=0.45, low_thresh=0.25, iou_thresh=0.25, lost_track_buffer=120):
+    def __init__(
+    self,
+    track_thresh=0.35,
+    low_thresh=0.20,
+    iou_thresh=0.20,
+    lost_track_buffer=25):
         self.track_thresh = track_thresh
         self.low_thresh = low_thresh
         self.iou_thresh = iou_thresh
@@ -174,7 +139,8 @@ class ByteTracker:
 
         results = []
         for trk in self.tracked_stracks:
-            bx1, by1, bx2, by2 = trk.xyxy.astype(int)
+            # Gunakan trk.curr_bbox (kotak asli ML), bukan trk.xyxy (kotak Kalman)
+            bx1, by1, bx2, by2 = trk.curr_bbox.astype(int)
             results.append({
                 "track_id": trk.track_id,
                 "class_id": trk.class_id,

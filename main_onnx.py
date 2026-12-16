@@ -1,5 +1,5 @@
 import cv2 as cv
-from ML_pothole_detection.inference.ml_engine_jetson import Ml_Engine
+from ML_pothole_detection.inference.ml_engine_onnx import Ml_Engine
 import numpy as np
 from ML_pothole_detection.sensor.gps_bearing import GPS
 from ML_pothole_detection.utils.config_read import load_and_overide_config
@@ -8,7 +8,7 @@ from backend.send_telemetry import PotholeUploader
 from backend.adaptor import send_to_uploader
 
 #call yaml fumcion to read and parse the argument (case in terminal)
-cfg=load_and_overide_config(yaml_name='config/config.yaml')
+cfg=load_and_overide_config(yaml_name='configs/config.yaml')
 capture=PotholeCaptureManager(timeout=cfg["capture"]["timeout"],roi_top=cfg["capture"]["roi_top"],roi_bottom=cfg["capture"]
                               ["roi_bottom"],high_conf=cfg["capture"]["high_conf"], min_conf=cfg["capture"]["min_conf"])
 upload=PotholeUploader()
@@ -24,7 +24,7 @@ gps=GPS(port=cfg["gps"]["port"], baudrate=9600)
 gps.start()
 
 #capture the frame from camera (device)
-cap = cv.VideoCapture(r"C:\Users\Asus\Videos\Screen Recordings\Screen Recording 2026-11-16 132822.mp4")
+cap = cv.VideoCapture(0)
 
 while cap.isOpened():
     succes, frame = cap.read() #read frame

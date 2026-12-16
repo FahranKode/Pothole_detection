@@ -235,7 +235,7 @@ class Ml_Engine:
 
         # Pastikan method update() di ByteTrackTracker menerima (boxes_xyxy, scores, class_ids)
         # dan mengembalikan list[dict] dengan key track_id, x1, y1, x2, y2, w, h, confidence
-        return self.tracker.update(boxes_xyxy, valid_scores, valid_cls_ids)
+        return self.tracker.update(boxes_xyxy, valid_scores, valid_cls_ids) #mungkin ada salah karna dia ambil dari koordinat update
 
     def draw_box(self, detection_result, frame):
         if detection_result is not None:
