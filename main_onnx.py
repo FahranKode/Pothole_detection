@@ -12,7 +12,7 @@ cfg=load_and_overide_config(yaml_name='configs/config.yaml')
 capture=PotholeCaptureManager(timeout=cfg["capture"]["timeout"],roi_top=cfg["capture"]["roi_top"],roi_bottom=cfg["capture"]
                               ["roi_bottom"],high_conf=cfg["capture"]["high_conf"], min_conf=cfg["capture"]["min_conf"])
 upload=PotholeUploader()
-#call ml_engine to run inferences (costum .engine)
+#call ml_engine to run inferences (costum)
 engine = Ml_Engine(
     model=cfg["model"]["path"],
     conf_thresh=cfg["model"]["conf_threshold"],
@@ -24,7 +24,7 @@ gps=GPS(port=cfg["gps"]["port"], baudrate=9600)
 gps.start()
 
 #capture the frame from camera (device)
-cap = cv.VideoCapture(0)
+cap = cv.VideoCapture(r"C:\Users\Asus\Videos\Screen Recordings\Screen Recording 2026-11-16 134350.mp4")
 
 while cap.isOpened():
     succes, frame = cap.read() #read frame
@@ -49,7 +49,6 @@ while cap.isOpened():
 
     cv.imshow("frame", frame)
 
-    # Gunakan waitKey(1) agar video jalan otomatis, tekan 'q' untuk berhenti
     if cv.waitKey(1) & 0xFF == ord("q"):
         break
     

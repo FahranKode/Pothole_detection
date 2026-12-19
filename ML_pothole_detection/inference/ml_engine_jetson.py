@@ -7,39 +7,11 @@ import numpy as np
 import tensorrt as trt
 from tracking.byte_tracker import ByteTrackTracker
 
-"""
-Karena dalam proyek kita tidak langsung menggunakan ultralytics library karna lumayan besar untuk di
-install. Oleh sebab itu, kita menggunakan kode inference menggunakan tensorrt dan ctypes untuk alokasi
-memori gpu dan inference model.
-
-Karena dalam kode ini tidak menggunakan pycuda, Maka sebagai gantinya akan menggunakan ctypes untuk membaca
-file share libcudart.so. File tersebut berisi fungsi runtime cuda pada perangkat jetson.
-
-
-"""
-
 #gpu memory
 cudart = ctypes.CDLL("libcudart.so")
 
-"""
-Dalama nvidia jetson, Kita akan menggunakan angka 1 dan 2 sebagai nilai pada variable H2D dan D2H
-Nilai ini dipilih karena merupakan standar yang digunakan oleh pihak developer. Nilai tersebut  
-merepresentasikan cpu(1) dan gpu(2)
-
-"""
 
 H2D, D2H = 1, 2
-
-"""
-
-Untuk melakukan prediksi (inference) pada model machine learning. Diperlukan alokasi memori dan flow tensor
-dari cpu ke gpu. Oleh sebab itu kode dibawah digunakna untuk membuat pipeline yang nantinya dapat digunakan
-untuk mengalokasikan data berupa tensor 3D (C,H,W) ke dalam gpu sehingga dapat diproses oleh model.
-
-Kode dibawah merupakan kode yang akan digunakan untuk mendeklarasikan kebutuhan pipeline mengggunakan 
-argtypes = argumentype dan restype = return type
-
-"""
 
 cudart.cudaMalloc.argtypes = [ctypes.POINTER(ctypes.c_void_p), ctypes.c_size_t]
 cudart.cudaMalloc.restype = ctypes.c_int
